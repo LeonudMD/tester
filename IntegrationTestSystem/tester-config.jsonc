@@ -1,0 +1,131 @@
+{
+  // Общие значения, которые можно переиспользовать ниже через синтаксис переменных.
+  "variables": {
+    "fakeDll": "../../IntegrationTerminalTester/FakeTerminal.App/bin/Debug/net6.0/FakeTerminal.App.dll",
+    "htmlReportPath": "reports/integration-report.html",
+    "jsonReportPath": "reports/integration-report.json",
+    "shortTimeout": "10",
+    "defaultScenarioDelay": "300",
+    "noDelay": "0",
+    "fastLimit": "250",
+    "mediumLimit": "2500",
+    "slowLimit": "4500",
+    "helloCommand": "hello",
+    "sumOkArguments": "sum 2 3",
+    "waitFiveSeconds": "wait 5000",
+    "brokenCommand": "broken",
+    "badSumArguments": "sum two 3",
+    "unknownCommand": "missing"
+  },
+
+  // Управление запуском. Если поставить false, тестер остановится на первой ошибке.
+  "run": {
+    "continueOnFail": true
+  },
+
+  // Целевая терминальная программа, которую запускает тестер.
+  "target": {
+    "dllPath": "${fakeDll}",
+    "runnerPath": "dotnet"
+  },
+
+  // Куда сохранить отчеты.
+  "report": {
+    "htmlPath": "${htmlReportPath}",
+    "jsonPath": "${jsonReportPath}"
+  },
+
+  // Набор атомарных команд. Сценарии ниже собираются из этих id.
+  "commands": [
+    {
+      "id": "hello",
+      "name": "Команда приветствия",
+      "description": "Проверяет базовый успешный запуск приложения и вывод информационных логов.",
+      "arguments": "${helloCommand}",
+      "expectedExitCode": 0,
+      "timeoutSeconds": "${shortTimeout}",
+      "maxDurationMilliseconds": "${mediumLimit}"
+    },
+    {
+      "id": "sum",
+      "name": "Команда сложения",
+      "description": "Проверяет корректную обработку двух числовых аргументов.",
+      "arguments": "${sumOkArguments}",
+      "expectedExitCode": 0,
+      "timeoutSeconds": "${shortTimeout}",
+      "maxDurationMilliseconds": "${fastLimit}"
+    },
+    {
+      // Это корректный негативный кейс: ошибка ожидается, поэтому тест пройдет.
+      "id": "expected-failure",
+      "name": "Команда ожидаемой ошибки",
+      "description": "Проверяет, что ожидаемый ошибочный код корректно считается успешным тестом.",
+      "arguments": "fail",
+      "expectedExitCode": 5,
+      "timeoutSeconds": "${shortTimeout}",
+      "maxDurationMilliseconds": "${mediumLimit}"
+    },
+    {
+      "id": "wait",
+      "name": "Команда долгого ожидания",
+      "description": "Имитирует длительную операцию и показывает статус МЕДЛЕННО в отчете.",
+      "arguments": "${waitFiveSeconds}",
+      "expectedExitCode": 0,
+      "timeoutSeconds": "${shortTimeout}",
+      "maxDurationMilliseconds": "${slowLimit}"
+    },
+    {
+      // Эти команды специально ожидают 0, но fake app вернет ошибку.
+      "id": "broken-unexpected",
+      "name": "Неожиданная ошибка сервиса",
+      "description": "Имитирует недоступность внешнего сервиса.",
+      "arguments": "${brokenCommand}",
+      "expectedExitCode": 0,
+      "timeoutSeconds": "${shortTimeout}",
+      "maxDurationMilliseconds": "${slowLimit}"
+    },
+    {
+      "id": "bad-sum",
+      "name": "Некорректные аргументы сложения",
+      "description": "Передает строку вместо числа и демонстрирует ошибку валидации аргументов.",
+      "arguments": "${badSumArguments}",
+      "expectedExitCode": 0,
+      "timeoutSeconds": "${shortTimeout}",
+      "maxDurationMilliseconds": "${fastLimit}"
+    },
+    {
+      "id": "unknown-command",
+      "name": "Неизвестная команда",
+      "description": "Показывает поведение программы при неизвестной команде.",
+      "arguments": "${unknownCommand}",
+      "expectedExitCode": 0,
+      "timeoutSeconds": "${shortTimeout}",
+      "maxDurationMilliseconds": "${fastLimit}"
+    }
+  ],
+
+  // Сценарии выполняют уже объявленные команды по id.
+  "scenarios": [
+    {
+      "id": "base-flow",
+      "name": "Базовый терминальный сценарий",
+      "description": "Проверяет штатный путь: запуск, расчет и длительную операцию.",
+      "commandIds": [ "hello", "sum", "wait" ],
+      "delayMilliseconds": "${defaultScenarioDelay}"
+    },
+    {
+      "id": "negative-flow",
+      "name": "Негативный терминальный сценарий",
+      "description": "Проверяет ожидаемую ошибку, которая не должна ломать тестовый прогон.",
+      "commandIds": [ "expected-failure" ],
+      "delayMilliseconds": "${noDelay}"
+    },
+    {
+      "id": "failure-flow",
+      "name": "Сценарий с реальными ошибками",
+      "description": "Демонстрирует несколько настоящих падений для проверки диагностической части отчета.",
+      "commandIds": [ "hello", "broken-unexpected", "bad-sum", "unknown-command" ],
+      "delayMilliseconds": "${defaultScenarioDelay}"
+    }
+  ]
+}
